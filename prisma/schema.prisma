@@ -1,0 +1,97 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum MediaType {
+  MOVIE
+  TV
+}
+
+/// A local application user, mirrored from Clerk via webhook (clerkId is the link).
+model User {
+  id        String   @id @default(cuid())
+  clerkId   String   @unique
+  username  String   @unique
+  email     String   @unique
+  role      Role     @default(USER)
+  bio       String?  @default("")
+  avatarUrl String?
+  isBanned  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  watchlists    Watchlist[]
+  watchedMovies WatchedMovie[]
+  reviews       Review[]
+
+  @@index([username])
+}
+
+/// A named collection of titles owned by a single user. Ownership must be
+/// checked server-side on every read/write of a private list or any mutation.
+model Watchlist {
+  id        String   @id @default(cuid())
+  ownerId   String
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  name      String
+  isPrivate Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  movies WatchlistMovie[]
+
+  @@index([ownerId])
+}
+
+/// A single TMDB title within a watchlist.
+model WatchlistMovie {
+  id          String    @id @default(cuid())
+  watchlistId String
+  watchlist   Watchlist @relation(fields: [watchlistId], references: [id], onDelete: Cascade)
+  tmdbId      Int
+  mediaType   MediaType @default(MOVIE)
+  addedAt     DateTime  @default(now())
+
+  @@unique([watchlistId, tmdbId, mediaType])
+  @@index([watchlistId])
+}
+
+/// Titles a user has marked as watched. Scoped strictly to userId.
+model WatchedMovie {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tmdbId    Int
+  mediaType MediaType @default(MOVIE)
+  watchedAt DateTime  @default(now())
+
+  @@unique([userId, tmdbId, mediaType])
+  @@index([userId])
+}
+
+/// One review per user per title. Community-visible; only the author or an
+/// admin may edit/delete.
+model Review {
+  id        String    @id @default(cuid())
+  authorId  String
+  author    User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  tmdbId    Int
+  mediaType MediaType @default(MOVIE)
+  rating    Int
+  review    String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@unique([authorId, tmdbId, mediaType])
+  @@index([tmdbId, mediaType])
+}
