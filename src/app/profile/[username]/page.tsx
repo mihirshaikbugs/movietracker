@@ -68,10 +68,17 @@ export default async function PublicProfilePage({ params }: PublicProfilePagePro
       </div>
 
       <div className="grid grid-cols-3 gap-3 sm:max-w-md">
-        <div className="rounded-lg border p-4 text-center">
-          <p className="text-2xl font-bold">{watchedCount}</p>
-          <p className="text-xs text-muted-foreground">Watched</p>
-        </div>
+        {isOwner ? (
+          <Link href="/watched" className="rounded-lg border p-4 text-center transition-colors hover:border-primary/50">
+            <p className="text-2xl font-bold">{watchedCount}</p>
+            <p className="text-xs text-muted-foreground">Watched</p>
+          </Link>
+        ) : (
+          <div className="rounded-lg border p-4 text-center">
+            <p className="text-2xl font-bold">{watchedCount}</p>
+            <p className="text-xs text-muted-foreground">Watched</p>
+          </div>
+        )}
         <div className="rounded-lg border p-4 text-center">
           <p className="text-2xl font-bold">{reviews.length}</p>
           <p className="text-xs text-muted-foreground">Reviews</p>

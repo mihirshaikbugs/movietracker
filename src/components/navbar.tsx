@@ -27,9 +27,14 @@ export async function Navbar() {
               Discover
             </Link>
             {user && (
-              <Link href="/watchlists" className="transition-colors hover:text-foreground">
-                My Watchlists
-              </Link>
+              <>
+                <Link href="/watchlists" className="transition-colors hover:text-foreground">
+                  My Watchlists
+                </Link>
+                <Link href="/watched" className="transition-colors hover:text-foreground">
+                  Watched
+                </Link>
+              </>
             )}
           </nav>
         </div>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useClerk } from "@clerk/nextjs";
-import { Film, LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react";
+import { Eye, Film, LayoutDashboard, LogOut, Settings, User as UserIcon } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -47,6 +47,12 @@ export function UserNav({ username, avatarUrl, isAdmin }: UserNavProps) {
           <Link href="/watchlists">
             <Film />
             Watchlists
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/watched">
+            <Eye />
+            Watched
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
