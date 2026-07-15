@@ -21,6 +21,19 @@ auth) testing by PerfAI, but is also a fully working product.
 - A free [Clerk](https://dashboard.clerk.com) application
 - A free [TMDB](https://www.themoviedb.org/settings/api) API Read Access Token (v4 auth)
 
+### Zero-signup local dev
+
+To just click around locally without creating any accounts:
+
+- **Auth:** leave `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` unset entirely (don't
+  put placeholder values in `.env`). `@clerk/nextjs` detects this and auto-provisions a
+  temporary "keyless" dev instance on `next dev` startup — full working sign-in/sign-up,
+  no Clerk account needed. A banner in the corner lets you claim it into a real account later.
+- **Database:** `brew install postgresql@16 && brew services start postgresql@16 && createdb movie_tv_tracker`,
+  then set `DATABASE_URL="postgresql://$(whoami)@localhost:5432/movie_tv_tracker"` and run `npm run db:push`.
+- **Movie data:** there's no signup-free alternative to TMDB — without a real token, TMDB-backed
+  sections render empty (gracefully, not crashed) instead of showing real posters/titles.
+
 ## Setup
 
 1. Install dependencies:
@@ -69,7 +82,10 @@ auth) testing by PerfAI, but is also a fully working product.
 
 All identity and role checks resolve through [`src/lib/auth.ts`](src/lib/auth.ts):
 
-- `getCurrentUser()` — resolves the Clerk session to the local `User` row (the only source of truth for identity)
+- `getCurrentUser()` — resolves the Clerk session to the local `User` row (the only source of truth for identity).
+  Primarily synced via the `/api/webhooks/clerk` webhook, with a fallback in `getCurrentUser()` itself
+  (shared logic in `src/lib/sync-user.ts`) that pulls the profile from Clerk's server API if the webhook
+  was missed or delayed — e.g. no public tunnel in local dev — so a signed-in session is never stuck unusable.
 - `requireUser()` — 401 if signed out, 403 if banned
 - `requireAdmin()` — 403 unless `role === "ADMIN"`
 - `assertOwnerOrAdmin(user, resourceOwnerId)` — 403 unless the caller owns the resource or is an admin
