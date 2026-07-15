@@ -1,8 +1,9 @@
 import "server-only";
-import { auth } from "@clerk/nextjs/server";
+import { auth, clerkClient } from "@clerk/nextjs/server";
 import type { Role, User } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { ApiError } from "@/lib/api-error";
+import { syncUserFromClerk } from "@/lib/sync-user";
 
 /**
  * Resolves the Clerk session to our local Prisma User row. This is the ONLY
@@ -13,7 +14,22 @@ export async function getCurrentUser(): Promise<User | null> {
   const { userId } = await auth();
   if (!userId) return null;
 
-  return prisma.user.findUnique({ where: { clerkId: userId } });
+  const existing = await prisma.user.findUnique({ where: { clerkId: userId } });
+  if (existing) return existing;
+
+  // The webhook is the primary sync path, but it can be missed or delayed
+  // (e.g. no public tunnel in local dev) - fall back to Clerk's own trusted
+  // server API so an authenticated session is never stuck without a local row.
+  const client = await clerkClient();
+  const clerkUser = await client.users.getUser(userId);
+  const email = clerkUser.emailAddresses[0]?.emailAddress ?? `${userId}@no-email.local`;
+
+  return syncUserFromClerk({
+    clerkId: userId,
+    email,
+    username: clerkUser.username,
+    avatarUrl: clerkUser.imageUrl,
+  });
 }
 
 /** Throws 401 if not signed in, 403 if banned. Never returns null. */
